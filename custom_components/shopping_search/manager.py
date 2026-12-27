@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from collections import deque
+from contextlib import suppress
+from datetime import datetime, timedelta
 import logging
+import random
 import time
 from typing import Any
 
@@ -12,8 +15,10 @@ import aiohttp
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -34,14 +39,22 @@ STORAGE_VERSION = 1
 SAVE_DELAY = 2
 HOUR = 3600
 REFRESH_HOUR = 8  # the site's prices change overnight
-SPACING = 5.0  # seconds between two requests
+SPREAD = 60  # minutes over which different homes start, so they don't all ask at once
+CHECK_EVERY = timedelta(minutes=10)  # how often to see whether something is due
+SPACING = 5.0  # seconds between any two requests
+WINDOW = 300.0  # the site counts requests over about five minutes
+BURST = 3  # requests per window for an open list; the morning round uses one
+UNUSED_AFTER = 14 * 24 * HOUR  # a list nobody opened for so long isn't refreshed
 SEARCH_MEMORY = HOUR  # seconds a search result is reused
 TIMEOUT = aiohttp.ClientTimeout(total=20)
+# A refusal is waited out, twice as long each time it happens again.
+FIRST_WAIT = {403: HOUR, 429: HOUR / 4}
+LONGEST_WAIT = 24 * HOUR
 REFUSED = (401, 403, 429, 451)
 
 
 class PriceError(Exception):
-    """The price site can't be asked now: "closed" (it refused) or "down"."""
+    """The price site can't be asked now: "closed" (refused), "limited" or "down"."""
 
     def __init__(self, why: str) -> None:
         """Remember the reason."""
@@ -63,7 +76,12 @@ class PriceManager:
         self._next_request = 0.0
         self._searches: dict[str, tuple[float, list[dict[str, Any]]]] = {}
         self._found: dict[str, dict[str, Any]] = {}
-        self._wanted: set[str] = set()
+        self._lists: dict[str, float] = {}  # to-do list -> when a card last showed it
+        self._minute = random.randrange(SPREAD)  # after REFRESH_HOUR, kept per home
+        self._refusals = 0
+        self._recent: deque[float] = deque(maxlen=BURST)
+        self._opened: set[str] = set()  # items someone is waiting for
+        self._wake = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
 
     async def async_load(self) -> None:
@@ -71,6 +89,12 @@ class PriceManager:
         if data := await self._store.async_load():
             self._links = data.get("links", {})
             self._pause = data.get("pause")
+            self._lists = data.get("lists", {})
+            self._minute = data.get("minute", self._minute)
+            self._refusals = data.get("refusals", 0)
+        self.entry.async_on_unload(
+            async_track_time_interval(self.hass, self._async_check, CHECK_EVERY)
+        )
 
     async def async_save_now(self) -> None:
         """Write pending changes before unloading."""
@@ -78,7 +102,13 @@ class PriceManager:
 
     @callback
     def _data(self) -> dict[str, Any]:
-        return {"links": self._links, "pause": self._pause}
+        return {
+            "links": self._links,
+            "pause": self._pause,
+            "lists": self._lists,
+            "minute": self._minute,
+            "refusals": self._refusals,
+        }
 
     @callback
     def _changed(self) -> None:
@@ -116,7 +146,7 @@ class PriceManager:
     @callback
     def _stop_asking(self, why: str, seconds: float, detail: str) -> PriceError:
         self._pause = {"why": why, "until": time.time() + seconds, "detail": detail}
-        _LOGGER.warning("The price site is left alone for %.0f h: %s", seconds / HOUR, detail)
+        _LOGGER.warning("The price site is left alone for %.0f min: %s", seconds / 60, detail)
         self._changed()
         return PriceError(why)
 
@@ -136,10 +166,18 @@ class PriceManager:
                     if status == 404:
                         return None
                     if status in REFUSED:
+                        seconds = min(
+                            FIRST_WAIT.get(status, LONGEST_WAIT) * 2 ** min(self._refusals, 8),
+                            LONGEST_WAIT,
+                        )
                         wait = response.headers.get("Retry-After", "")
-                        seconds = max(int(wait), HOUR) if wait.isdecimal() else 24 * HOUR
+                        if wait.isdecimal():  # the site says how long
+                            seconds = min(max(int(wait), WINDOW), 7 * LONGEST_WAIT)
+                        self._refusals += 1
                         raise self._stop_asking(
-                            "closed", min(seconds, 7 * 24 * HOUR), f"{what}, HTTP {status}"
+                            "limited" if status == 429 else "closed",
+                            seconds,
+                            f"{what}, HTTP {status}",
                         )
                     if status >= 500:
                         raise self._stop_asking("down", HOUR, f"{what}, HTTP {status}")
@@ -147,13 +185,15 @@ class PriceManager:
                     if not isinstance(answer, dict):
                         # A web page instead of data, such as a CAPTCHA: a refusal too.
                         raise self._stop_asking(
-                            "closed", 24 * HOUR, f"{what}, HTTP {status}, no data"
+                            "closed", LONGEST_WAIT, f"{what}, HTTP {status}, no data"
                         )
+                    self._refusals = 0
                     return answer
             except (aiohttp.ClientError, TimeoutError, ValueError) as err:
                 raise self._stop_asking("down", HOUR, f"{what}, {type(err).__name__}") from err
             finally:
                 self._next_request = time.monotonic() + SPACING
+                self._recent.append(time.monotonic())
 
     async def async_search(self, query: str) -> list[dict[str, Any]]:
         """Return products for the search window."""
@@ -208,35 +248,90 @@ class PriceManager:
 
     # Refreshing
 
-    def _due(self) -> str | None:
-        """Return an item whose prices are from before the last overnight change."""
-        since = dt_util.now().replace(hour=REFRESH_HOUR, minute=0, second=0, microsecond=0)
-        if since > dt_util.now():
+    def _limit(self) -> float:
+        """Return the time before which prices are from an earlier day."""
+        now = dt_util.now()
+        since = now.replace(hour=REFRESH_HOUR, minute=0, second=0, microsecond=0)
+        if since > now:
             since -= timedelta(days=1)
         every = int(self.entry.options.get(CONF_EVERY_DAYS, DEFAULT_EVERY_DAYS))
-        limit = (since - timedelta(days=every - 1)).timestamp()
-        return next(
-            (
-                key
-                for key in self._wanted
-                if key in self._links and self._links[key].get("at", 0) < limit
-            ),
-            None,
-        )
+        return (since - timedelta(days=every - 1)).timestamp()
+
+    async def _async_active(self, entity_id: str) -> set[str]:
+        """Return the items on a list that aren't checked off."""
+        try:
+            answer = await self.hass.services.async_call(
+                "todo",
+                "get_items",
+                {"entity_id": entity_id, "status": ["needs_action"]},
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError:
+            return set()  # the list isn't available now
+        items = ((answer or {}).get(entity_id) or {}).get("items", [])
+        return {fold(item.get("summary")) for item in items}
+
+    async def _async_due(self) -> str | None:
+        """Return an active item without today's prices; opened lists come first."""
+        limit = self._limit()
+        active: set[str] = set()
+        for entity_id in self._lists:
+            active |= await self._async_active(entity_id)
+        due = [
+            key for key, link in self._links.items() if key in active and link["at"] < limit
+        ]
+        self._opened.intersection_update(due)
+        return next((key for key in due if key in self._opened), due[0] if due else None)
+
+    async def async_opened(self, entity_id: str) -> None:
+        """Get what is missing today for a list that someone is looking at."""
+        now = time.time()
+        if now - self._lists.get(entity_id, 0) > HOUR:
+            self._lists[entity_id] = now
+            self._store.async_delay_save(self._data, SAVE_DELAY)
+        limit = self._limit()
+        self._opened |= {
+            key
+            for key in await self._async_active(entity_id)
+            if key in self._links and self._links[key]["at"] < limit
+        }
+        if self._opened:
+            self._wake.set()
+            self._start()
+
+    async def _async_check(self, now: datetime) -> None:
+        """Start the daily round in the morning, or continue it after a pause."""
+        for entity_id, opened in list(self._lists.items()):
+            if time.time() - opened > UNUSED_AFTER:
+                del self._lists[entity_id]
+        local = dt_util.now()
+        if local.hour * 60 + local.minute >= REFRESH_HOUR * 60 + self._minute:
+            self._start()
 
     @callback
-    def async_refresh(self, names: list[str]) -> None:
-        """Refresh what is due among the items that someone is looking at."""
-        self._wanted = {fold(name) for name in names}
+    def _start(self) -> None:
         if not self.enabled or self.pause or (self._task and not self._task.done()):
             return
-        if self._due():
-            self._task = self.entry.async_create_background_task(
-                self.hass, self._async_refresh(), f"{DOMAIN} refresh"
-            )
+        self._task = self.entry.async_create_background_task(
+            self.hass, self._async_refresh(), f"{DOMAIN} refresh"
+        )
+
+    def _wait(self, requests: int) -> float:
+        """Return the seconds until fewer than this many requests are in the window."""
+        if len(self._recent) < requests:
+            return 0
+        return self._recent[-requests] + WINDOW - time.monotonic()
 
     async def _async_refresh(self) -> None:
-        while self.enabled and (key := self._due()):
+        """Ask for what is due, slowly. An open list may use a small burst."""
+        while self.enabled and (key := await self._async_due()):
+            if (wait := self._wait(BURST if key in self._opened else 1)) > 0:
+                self._wake.clear()
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(wait):
+                        await self._wake.wait()
+                continue
             product_id = self._links[key]["id"]
             try:
                 product = await self._ask(f"/products/{product_id}")

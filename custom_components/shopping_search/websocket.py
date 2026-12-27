@@ -15,6 +15,14 @@ from .manager import PriceError, PriceManager
 from .prices import valid_id
 
 NAME = probatio.All(str, probatio.Length(min=1, max=255))
+
+
+def _todo_list(value: Any) -> str:
+    if not isinstance(value, str) or not value.startswith("todo."):
+        raise probatio.Invalid("not a to-do list")
+    return value
+
+
 OFF = {"enabled": False, "pause": None, "links": {}}
 
 
@@ -125,14 +133,14 @@ def ws_rename(
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): f"{DOMAIN}/refresh",
-        probatio.Required("names"): probatio.All([NAME], probatio.Length(max=1000)),
+        probatio.Required("entity_id"): _todo_list,
     }
 )
-@callback
-def ws_refresh(
+@websocket_api.async_response
+async def ws_refresh(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Refresh the prices of the active items on an open card, where due."""
+    """Get what is missing today for a list on an open card."""
     if manager := _manager(hass, connection, msg):
-        manager.async_refresh(msg["names"])
+        await manager.async_opened(msg["entity_id"])
         connection.send_result(msg["id"])

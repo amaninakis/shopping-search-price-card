@@ -55,6 +55,7 @@ const TEXT = {
     asOf: "prices from {x}",
     waiting: "Waiting for prices",
     closed: "Prices are not updating: the price site refused the request. Next try {x}.",
+    limited: "The price site asked for a break. Next try {x}.",
     down: "Prices are not updating: the price site did not answer. Next try {x}.",
     showPrices: "Show prices and the € button",
     showPricesHelp: "Hides them on this card only. To turn prices off everywhere, use the settings of the Shopping Search integration.",
@@ -85,6 +86,7 @@ const TEXT = {
     asOf: "τιμές από {x}",
     waiting: "Αναμονή για τιμές",
     closed: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος αρνήθηκε το αίτημα. Επόμενη προσπάθεια {x}.",
+    limited: "Ο ιστότοπος των τιμών ζήτησε διάλειμμα. Επόμενη προσπάθεια {x}.",
     down: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος δεν απάντησε. Επόμενη προσπάθεια {x}.",
     showPrices: "Εμφάνιση τιμών και κουμπιού €",
     showPricesHelp: "Ισχύει μόνο για αυτή την κάρτα. Για απενεργοποίηση παντού, δείτε τις ρυθμίσεις της ενσωμάτωσης Shopping Search.",
@@ -275,13 +277,13 @@ class Prices {
     if (this.get(fold(from))) await this._send("rename", { old: from, new: to });
   }
 
-  /** Tell the integration which linked items are on the list; it asks if due. */
-  refresh(names) {
+  /** Someone is looking at this list: the integration gets what is missing today. */
+  refresh(list, names) {
     const linked = names.filter((name) => this.get(name));
-    const asked = `${linked.join("|")} ${Math.floor(Date.now() / HOUR)}`;
+    const asked = `${list} ${linked.join("|")} ${Math.floor(Date.now() / HOUR)}`;
     if (!this.enabled || !linked.length || asked === this._asked) return;
     this._asked = asked;
-    this._send("refresh", { names: linked }).catch(() => {});
+    this._send("refresh", { entity_id: list }).catch(() => {});
   }
 
   /** The card's file-only version kept the links in a to-do list. Copies them once. */
@@ -572,7 +574,9 @@ class ShoppingSearchCard extends HTMLElement {
     if (!link.shops.length) return { rest: this._t("waiting") };
     if (!shops.length) return { rest: this._t("noShop") };
 
-    const price = ([shop, value]) => `${SHOPS[shop] ?? shop} ${this._money(value)}`;
+    // Lines break between shops, never between a shop and its price.
+    const together = (text) => text.replace(/ /g, "\u00a0");
+    const price = ([shop, value]) => together(`${SHOPS[shop] ?? shop} ${this._money(value)}`);
     const age = (Date.now() - Date.parse(link.day)) / (24 * HOUR);
     if (!(age <= FRESH_DAYS + 1)) {
       const day = link.day ? ` · ${this._t("asOf", this._date(link.day))}` : "";
@@ -595,7 +599,7 @@ class ShoppingSearchCard extends HTMLElement {
     if (dropped.length) {
       const text = dropped
         .slice(0, 2)
-        .map((shop) => `${price(shop)} (${this._t("usual", this._money(shop[3]))})`);
+        .map((shop) => `${price(shop)} ${together(`(${this._t("usual", this._money(shop[3]))})`)}`);
       return { sale: true, label: this._t("drop"), rest: text.join(" · ") };
     }
     return national || { rest: shops.slice(0, 3).map(price).join(" · ") };
@@ -837,7 +841,7 @@ class ShoppingSearchCard extends HTMLElement {
     const pricesOn = this._config.show_prices !== false;
     if (this.isConnected && pricesOn) this._prices.connect(this._hass);
     const pause = pricesOn && this._prices.any && !query ? this._prices.pause : undefined;
-    ui.prices.hidden = !pause;
+    ui.prices.hidden = !pause || pause.why === "limited"; // a short, normal wait
     ui.prices.textContent = pause ? this._problem(pause) : "";
 
     if (!this._native) return;
@@ -854,7 +858,7 @@ if (pricesOn && this.isConnected) {
       if (this._config.price_links) {
         this._prices.import(this._config.price_links).catch((err) => console.warn(TYPE, err));
       }
-      this._prices.refresh(this._items.filter((i) => !i.done).map((i) => i.name));
+      this._prices.refresh(this._config.entity, this._items.filter((i) => !i.done).map((i) => i.name));
     }
   }
 }
