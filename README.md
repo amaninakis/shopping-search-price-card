@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/amaninakis/shopping-search-price-card/main/docs/logo.png" width="120" alt="">
+
 # Shopping Search Card
 
 Λίστα αγορών για το Home Assistant, με τιμές και προσφορές από ελληνικά σούπερ μάρκετ.
