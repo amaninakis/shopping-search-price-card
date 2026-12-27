@@ -1,64 +1,64 @@
 # Shopping Search Card
 
-Home Assistant's own to-do list card, with a search box on top.
+Η κάρτα λίστας εργασιών του Home Assistant, με αναζήτηση και τιμές από ελληνικά σούπερ μάρκετ.
 
-- **Search as you type**, completed items included. Accents and capitals don't matter: `γαλα` finds `Γάλα`.
-- **Uncheck an item and it returns to the top** of the list, so you don't type or add it twice.
-- **Everything else is the built-in card**: editing, due dates, drag and drop, menus and settings.
-- **Supermarket prices in Greece**, optional: link an item to a product and see where it is on sale. Nothing is asked from the price site until you search for a product.
+Η λίστα φιλτράρεται όσο γράφετε και δείχνει και τα είδη που έχετε ήδη τσεκάρει. Τόνοι και κεφαλαία δεν παίζουν ρόλο: το `γαλα` βρίσκει το `Γάλα`. Όταν ξετσεκάρετε ένα είδος, γυρίζει στην κορυφή της λίστας. Έτσι δεν το ξαναγράφετε κάθε φορά που τελειώνει, ούτε καταλήγετε να το έχετε δύο φορές.
 
-In English and Greek. [Οδηγίες στα ελληνικά](#ελληνικά)
+Κάτω από την αναζήτηση είναι η ίδια η κάρτα του Home Assistant, οπότε η επεξεργασία, οι προθεσμίες, το σύρσιμο για αλλαγή σειράς και οι ρυθμίσεις δουλεύουν όπως τα ξέρετε.
 
-## Install
+Αν θέλετε, συνδέετε ένα είδος με ένα προϊόν και βλέπετε πόσο κάνει στα καταστήματα που σας ενδιαφέρουν και πού είναι σε προσφορά.
 
-You need Home Assistant 2026.12 or newer.
+*[A short summary in English](#english) is at the end.*
 
-[![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=amaninakis&repository=shopping-search-price-card&category=integration)
+## Εγκατάσταση
 
-1. Open the link above, or go to **Settings > Marketplace**, add `https://github.com/amaninakis/shopping-search-price-card` from a link as an **integration**, and install it.
-2. Go to **Settings > Devices & services > Add integration** and choose **Shopping Search**.
-3. Reload the page, edit a dashboard and add the **Shopping Search Card**.
+Χρειάζεται Home Assistant 2026.12 ή νεότερο.
 
-The card loads by itself: there is no dashboard resource to add.
+[![Άνοιγμα του αποθετηρίου στο Marketplace του Home Assistant σας.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=amaninakis&repository=shopping-search-price-card&category=integration)
 
-For long lists, turn on **Hide completed items** in the card's settings. Search still finds them, and the list stays fast.
+1. Πατήστε το κουμπί παραπάνω και εγκαταστήστε το. Αλλιώς, πηγαίνετε στο **Ρυθμίσεις > Marketplace**, επιλέξτε **Προσθήκη από σύνδεσμο** και δώστε το `https://github.com/amaninakis/shopping-search-price-card` με τύπο **Ενσωμάτωση**.
+2. Στο **Ρυθμίσεις > Συσκευές & υπηρεσίες** πατήστε **Προσθήκη ενσωμάτωσης** και διαλέξτε **Shopping Search**.
+3. Ανανεώστε τη σελίδα, ανοίξτε ένα ταμπλό για επεξεργασία και προσθέστε την κάρτα **Shopping Search Card**.
 
-## Prices (Greece)
+Η κάρτα φορτώνει μόνη της, δεν χρειάζεται να προσθέσετε κάτι στους πόρους του ταμπλό.
 
-Tap **€** next to an item, search for the product and pick it. Choose your shops, in order of preference, in the card's settings.
+Αν η λίστα σας είναι μεγάλη, ενεργοποιήστε την **Απόκρυψη ολοκληρωμένων στοιχείων** στις ρυθμίσεις της κάρτας. Η αναζήτηση συνεχίζει να τα βρίσκει και η κάρτα ανοίγει πιο γρήγορα.
 
-If you don't want prices, turn them off when you add the Shopping Search integration, or later in its settings. To hide them on one card only, use that card's settings.
+## Τιμές
 
-| Label | Meaning |
+Πατήστε το **€** δίπλα σε ένα είδος, αναζητήστε το προϊόν και επιλέξτε το. Βοηθάει να γράψετε μάρκα και μέγεθος, π.χ. `γάλα δέλτα 1lt`. Στις ρυθμίσεις της κάρτας διαλέγετε ποια καταστήματα θα εμφανίζονται και με ποια σειρά.
+
+| Ένδειξη | Τι σημαίνει |
 | --- | --- |
-| On sale (green) | The shop marks the product as on sale |
-| Holiday offer (green) | The product is in the national holiday scheme; check that your shop takes part |
-| Price drop (green) | At least 5 % below the shop's usual price, after a week of remembered prices |
-| Reduced price | The product is in the national price reduction scheme |
+| Προσφορά (πράσινο) | Το κατάστημα έχει το προϊόν σε προσφορά |
+| Γιορτές για όλους (πράσινο) | Το προϊόν είναι στο γιορτινό πρόγραμμα. Δείτε αν συμμετέχει και το κατάστημά σας |
+| Πτώση τιμής (πράσινο) | Η τιμή είναι τουλάχιστον 5% κάτω από τη συνηθισμένη του καταστήματος. Εμφανίζεται αφού μαζευτούν τιμές μιας εβδομάδας |
+| Μειωμένη τιμή | Το προϊόν είναι στο εθνικό πρόγραμμα μείωσης τιμών |
 
-**This is not an official app.** It isn't connected with, or endorsed by, the authority that runs [posokanei.gov.gr](https://posokanei.gov.gr/). The site has no official interface for apps, so prices can stop working at any time. Always check the price in the shop.
+Αν δεν θέλετε τιμές, απενεργοποιήστε τις όταν προσθέτετε την ενσωμάτωση ή αργότερα από τις ρυθμίσεις της. Μπορείτε και να τις κρύψετε σε μία μόνο κάρτα, από τις ρυθμίσεις της κάρτας.
 
-To be light on the site, Home Assistant sends one request per linked, active item a day, only if someone opens the card, with at least five seconds between requests. If the site refuses, it is left alone for a day. Please don't change this to work around a refusal.
+### Από πού έρχονται οι τιμές
 
-**What is sent:** the text you type in the price search and the ids of linked products go from your Home Assistant to posokanei.gov.gr. Your shopping list isn't sent. Links and prices are stored in your Home Assistant only.
+Από το [posokanei.gov.gr](https://posokanei.gov.gr/). **Η εφαρμογή είναι ανεπίσημη** και δεν έχει καμία σχέση ή έγκριση από την αρχή που λειτουργεί τον ιστότοπο. Επίσημος τρόπος σύνδεσης για εφαρμογές δεν υπάρχει, οπότε οι τιμές μπορεί να σταματήσουν κάποια στιγμή να ενημερώνονται. Πριν αγοράσετε, δείτε την τιμή στο ράφι.
 
-## If something goes wrong
+Για να μην επιβαρύνεται ο ιστότοπος, το Home Assistant στέλνει ένα αίτημα την ημέρα για κάθε συνδεδεμένο είδος που δεν έχετε τσεκάρει, και μόνο αν ανοίξει κάποιος την κάρτα. Ανάμεσα στα αιτήματα περνούν τουλάχιστον πέντε δευτερόλεπτα. Αν ο ιστότοπος αρνηθεί, η επόμενη προσπάθεια γίνεται μετά από μία μέρα. Παρακαλώ μην το αλλάξετε για να παρακάμψετε μια άρνηση.
 
-- **The card isn't in the card picker:** reload the page, or close and reopen the app.
-- **The search box is missing:** an update changed the built-in card. Your list still works. Please open an issue with your Home Assistant version.
-- **You used the card as a file before:** remove `shopping-search-card.js` from **Settings > Dashboards > Resources**, or the old version stays active.
+Στο posokanei.gov.gr φτάνουν μόνο το κείμενο της αναζήτησης προϊόντων (αρχικά είναι συμπληρωμένο το όνομα του είδους και μπορείτε να το αλλάξετε) και οι κωδικοί των προϊόντων που έχετε συνδέσει. Η υπόλοιπη λίστα σας δεν στέλνεται. Οι συνδέσεις και οι τιμές μένουν στο δικό σας Home Assistant.
 
-## Ελληνικά
+## Αν κάτι δεν δουλεύει
 
-Η κάρτα λίστας εργασιών του Home Assistant, με αναζήτηση.
+**Δεν βρίσκω την κάρτα στη λίστα με τις κάρτες.** Ανανεώστε τη σελίδα ή κλείστε και ανοίξτε ξανά την εφαρμογή στο κινητό.
 
-1. Στο **Ρυθμίσεις > Marketplace** προσθέστε το `https://github.com/amaninakis/shopping-search-price-card` από σύνδεσμο ως ενσωμάτωση και εγκαταστήστε το.
-2. Στις **Συσκευές & υπηρεσίες** προσθέστε την ενσωμάτωση **Shopping Search**. Αν δεν θέλετε τις τιμές, απενεργοποιήστε τες εκεί.
-3. Ανανεώστε τη σελίδα και προσθέστε την κάρτα **Shopping Search Card** σε έναν πίνακα ελέγχου.
-4. Για τιμές, πατήστε **€** δίπλα σε ένα είδος και επιλέξτε το προϊόν.
+**Χάθηκε το πεδίο της αναζήτησης.** Κάποια ενημέρωση του Home Assistant άλλαξε την ενσωματωμένη κάρτα. Η λίστα σας δουλεύει κανονικά. Ανοίξτε ένα [issue](https://github.com/amaninakis/shopping-search-price-card/issues) και γράψτε ποια έκδοση έχετε.
 
-Η εφαρμογή είναι ανεπίσημη και δεν συνδέεται με την αρχή που λειτουργεί το posokanei.gov.gr. Οι τιμές μπορεί να σταματήσουν να ενημερώνονται οποιαδήποτε στιγμή. Ελέγχετε πάντα την τιμή στο κατάστημα.
+**Οι τιμές δεν ενημερώνονται.** Η κάρτα γράφει τον λόγο και πότε θα ξαναπροσπαθήσει. Αν συνεχίζεται για μέρες, ανοίξτε ένα issue με το κείμενο που βλέπετε στην παρένθεση.
 
-## License
+## English
+
+Home Assistant's built-in to-do list card with search as you type. Items you uncheck return to the top of the list. You can also link items to products and see supermarket prices in Greece, using data from posokanei.gov.gr. This project is unofficial and not connected with that site. You can turn prices off during setup. The card itself is available in English and Greek.
+
+To install it, add this repository in **Settings > Marketplace** as an integration, add **Shopping Search** under **Settings > Devices & services**, then add the **Shopping Search Card** to a dashboard.
+
+## Άδεια
 
 [AGPL-3.0-or-later](LICENSE)
