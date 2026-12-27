@@ -13,6 +13,14 @@
 
 *Οι τιμές στις εικόνες είναι ενδεικτικές.*
 
+## Δουλεύει με τη λίστα που έχετε ήδη
+
+Η κάρτα διαβάζει απευθείας τις λίστες του Home Assistant, όπως τη **Λίστα για ψώνια** (Shopping list) ή μια λίστα **Local to-do**, και τους προσθέτει τιμές και αναζήτηση. Αν έχετε ήδη λίστα, την επιλέγετε στις ρυθμίσεις της κάρτας και τα είδη σας είναι εκεί, μαζί με όσα έχετε τσεκάρει. Δεν χρειάζεται να τη φτιάξετε από την αρχή.
+
+Ό,τι αλλάζετε στην κάρτα αλλάζει στην ίδια τη λίστα, οπότε το βλέπετε και όπου αλλού τη χρησιμοποιείτε στο Home Assistant. Οι συνδέσεις με τα προϊόντα και οι τιμές αποθηκεύονται ξεχωριστά. Αν κάποτε αφαιρέσετε την ενσωμάτωση, η λίστα σας μένει όπως είναι.
+
+## Αναζήτηση
+
 Η λίστα φιλτράρεται όσο γράφετε και δείχνει και τα είδη που έχετε ήδη τσεκάρει. Τόνοι και κεφαλαία δεν παίζουν ρόλο: το `γαλα` βρίσκει το `Γάλα`. Όταν ξετσεκάρετε ένα είδος, γυρίζει στην κορυφή της λίστας. Έτσι δεν το ξαναγράφετε κάθε φορά που τελειώνει, ούτε καταλήγετε να το έχετε δύο φορές.
 
 <img src="https://raw.githubusercontent.com/amaninakis/shopping-search-price-card/main/docs/search.png" width="380" alt="Αναζήτηση «γαλα» χωρίς τόνο, με αποτελέσματα και από τα τσεκαρισμένα είδη.">
@@ -30,6 +38,7 @@
 1. Πατήστε το κουμπί παραπάνω και εγκαταστήστε το. Αλλιώς, πηγαίνετε στο **Ρυθμίσεις > Marketplace** (Settings > Marketplace), επιλέξτε **Προσθήκη από σύνδεσμο** (Add from link) και δώστε το `https://github.com/amaninakis/shopping-search-price-card` με τύπο **Ενσωμάτωση** (Integration).
 2. Στο **Ρυθμίσεις > Συσκευές & υπηρεσίες** (Settings > Devices & services) πατήστε **Προσθήκη ενσωμάτωσης** (Add integration) και διαλέξτε **Shopping Search**.
 3. Ανανεώστε τη σελίδα, ανοίξτε ένα ταμπλό (dashboard) για επεξεργασία, πατήστε **Προσθήκη κάρτας** (Add card) και διαλέξτε **Shopping Search Card**.
+4. Επιλέξτε τη λίστα σας στις ρυθμίσεις της κάρτας. Αν δεν έχετε ακόμα, προσθέστε πρώτα τη **Λίστα για ψώνια** (Shopping list) από τις **Συσκευές & υπηρεσίες**.
 
 Αν η λίστα σας είναι μεγάλη, ενεργοποιήστε την **Απόκρυψη ολοκληρωμένων στοιχείων** (Hide completed items) στις ρυθμίσεις της κάρτας. Η αναζήτηση συνεχίζει να τα βρίσκει και η κάρτα ανοίγει πιο γρήγορα.
 
@@ -66,9 +75,9 @@
 
 ## English
 
-Home Assistant's built-in to-do list card with search as you type. Items you uncheck return to the top of the list. You can also link items to products and see supermarket prices in Greece, using data from posokanei.gov.gr. This project is unofficial and not connected with that site. You can turn prices off during setup. The card itself is available in English and Greek.
+Home Assistant's built-in to-do list card with search as you type. It works with the lists you already have, such as Shopping list or Local to-do, so there is nothing to recreate or import. Items you uncheck return to the top of the list. You can also link items to products and see supermarket prices in Greece, using data from posokanei.gov.gr. This project is unofficial and not connected with that site. You can turn prices off during setup. The card itself is available in English and Greek.
 
-To install it, add this repository in **Settings > Marketplace** as an integration, add **Shopping Search** under **Settings > Devices & services**, then add the **Shopping Search Card** to a dashboard.
+To install it, add this repository in **Settings > Marketplace** as an integration, add **Shopping Search** under **Settings > Devices & services**, then add the **Shopping Search Card** to a dashboard and choose your list.
 
 ## Άδεια
 
