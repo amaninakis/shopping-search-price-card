@@ -9,7 +9,7 @@
           "every_days": "Check prices every (days)"
         },
         "data_description": {
-          "prices": "Off by default. Home Assistant then asks posokanei.gov.gr for the products you link to shopping items. This is not an official service: the site can change it or refuse requests at any time.",
+          "prices": "Link shopping items to products with the € button. Home Assistant asks posokanei.gov.gr only for the products you search for or link. This is not an official service: the site can change it or refuse requests at any time.",
           "every_days": "One request per linked, active item, only when someone opens the card."
         }
       }
@@ -24,7 +24,7 @@
           "every_days": "Check prices every (days)"
         },
         "data_description": {
-          "prices": "Off by default. Home Assistant then asks posokanei.gov.gr for the products you link to shopping items. This is not an official service: the site can change it or refuse requests at any time.",
+          "prices": "Link shopping items to products with the € button. Home Assistant asks posokanei.gov.gr only for the products you search for or link. This is not an official service: the site can change it or refuse requests at any time.",
           "every_days": "One request per linked, active item, only when someone opens the card."
         }
       }

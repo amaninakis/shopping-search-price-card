@@ -5,7 +5,7 @@ Home Assistant's own to-do list card, with a search box on top.
 - **Search as you type**, completed items included. Accents and capitals don't matter: `γαλα` finds `Γάλα`.
 - **Uncheck an item and it returns to the top** of the list, so you don't type or add it twice.
 - **Everything else is the built-in card**: editing, due dates, drag and drop, menus and settings.
-- **Supermarket prices in Greece**, optional: link an item to a product and see where it is on sale. Off by default.
+- **Supermarket prices in Greece**, optional: link an item to a product and see where it is on sale. Nothing is asked from the price site until you search for a product.
 
 In English and Greek. [Οδηγίες στα ελληνικά](#ελληνικά)
 
@@ -25,7 +25,9 @@ For long lists, turn on **Hide completed items** in the card's settings. Search 
 
 ## Prices (Greece)
 
-Turn them on in the settings of the Shopping Search integration. Then tap **€** next to an item, search for the product and pick it. Choose your shops, in order of preference, in the card's settings.
+Tap **€** next to an item, search for the product and pick it. Choose your shops, in order of preference, in the card's settings.
+
+If you don't want prices, turn them off when you add the Shopping Search integration, or later in its settings. To hide them on one card only, use that card's settings.
 
 | Label | Meaning |
 | --- | --- |
@@ -51,7 +53,7 @@ To be light on the site, Home Assistant sends one request per linked, active ite
 Η κάρτα λίστας εργασιών του Home Assistant, με αναζήτηση.
 
 1. Στο **Ρυθμίσεις > Marketplace** προσθέστε το `https://github.com/amaninakis/shopping-search-price-card` από σύνδεσμο ως ενσωμάτωση και εγκαταστήστε το.
-2. Στις **Συσκευές & υπηρεσίες** προσθέστε την ενσωμάτωση **Shopping Search**. Εκεί ενεργοποιείτε και τις τιμές.
+2. Στις **Συσκευές & υπηρεσίες** προσθέστε την ενσωμάτωση **Shopping Search**. Αν δεν θέλετε τις τιμές, απενεργοποιήστε τες εκεί.
 3. Ανανεώστε τη σελίδα και προσθέστε την κάρτα **Shopping Search Card** σε έναν πίνακα ελέγχου.
 4. Για τιμές, πατήστε **€** δίπλα σε ένα είδος και επιλέξτε το προϊόν.
 

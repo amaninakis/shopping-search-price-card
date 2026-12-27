@@ -7,6 +7,7 @@ CARD_URL = f"/{DOMAIN}/{CARD_FILE}"
 
 CONF_PRICES = "prices"
 CONF_EVERY_DAYS = "every_days"
+DEFAULT_PRICES = True
 DEFAULT_EVERY_DAYS = 1
 
 SIGNAL_CHANGED = f"{DOMAIN}_changed"

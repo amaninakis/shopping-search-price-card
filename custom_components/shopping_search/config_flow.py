@@ -20,11 +20,11 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
 )
 
-from .const import CONF_EVERY_DAYS, CONF_PRICES, DEFAULT_EVERY_DAYS, DOMAIN
+from .const import CONF_EVERY_DAYS, CONF_PRICES, DEFAULT_EVERY_DAYS, DEFAULT_PRICES, DOMAIN
 
 SCHEMA = probatio.Schema(
     {
-        probatio.Required(CONF_PRICES, default=False): BooleanSelector(),
+        probatio.Required(CONF_PRICES, default=DEFAULT_PRICES): BooleanSelector(),
         probatio.Required(CONF_EVERY_DAYS, default=DEFAULT_EVERY_DAYS): NumberSelector(
             NumberSelectorConfig(min=1, max=3, step=1, mode=NumberSelectorMode.BOX)
         ),

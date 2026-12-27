@@ -22,6 +22,7 @@ from .const import (
     CONF_EVERY_DAYS,
     CONF_PRICES,
     DEFAULT_EVERY_DAYS,
+    DEFAULT_PRICES,
     DOMAIN,
     SIGNAL_CHANGED,
 )
@@ -87,7 +88,7 @@ class PriceManager:
     @property
     def enabled(self) -> bool:
         """Return whether prices were turned on."""
-        return bool(self.entry.options.get(CONF_PRICES, False))
+        return bool(self.entry.options.get(CONF_PRICES, DEFAULT_PRICES))
 
     @property
     def pause(self) -> dict[str, Any] | None:

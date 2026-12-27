@@ -1,5 +1,5 @@
 /**
- * Shopping Search Card for Home Assistant                        version 4.0.0
+ * Shopping Search Card for Home Assistant                        version 1.0.0
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Source: https://github.com/amaninakis/shopping-search-price-card
@@ -21,7 +21,7 @@
  * text nor anything from the price site is handled as HTML here.
  */
 
-const VERSION = "4.0.0";
+const VERSION = "1.0.0";
 const TYPE = "shopping-search-card";
 const NATIVE_TAG = "hui-todo-list-card";
 const DONE = "completed";
@@ -57,7 +57,7 @@ const TEXT = {
     closed: "Prices are not updating: the price site refused the request. Next try {x}.",
     down: "Prices are not updating: the price site did not answer. Next try {x}.",
     showPrices: "Show prices and the € button",
-    showPricesHelp: "Prices are turned on in the settings of the Shopping Search integration.",
+    showPricesHelp: "Hides them on this card only. To turn prices off everywhere, use the settings of the Shopping Search integration.",
     priceShops: "Shops to show, in order of preference",
     source: "Prices: posokanei.gov.gr. Not an official app.",
   },
@@ -87,7 +87,7 @@ const TEXT = {
     closed: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος αρνήθηκε το αίτημα. Επόμενη προσπάθεια {x}.",
     down: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος δεν απάντησε. Επόμενη προσπάθεια {x}.",
     showPrices: "Εμφάνιση τιμών και κουμπιού €",
-    showPricesHelp: "Οι τιμές ενεργοποιούνται στις ρυθμίσεις της ενσωμάτωσης Shopping Search.",
+    showPricesHelp: "Ισχύει μόνο για αυτή την κάρτα. Για απενεργοποίηση παντού, δείτε τις ρυθμίσεις της ενσωμάτωσης Shopping Search.",
     priceShops: "Καταστήματα προς εμφάνιση, με σειρά προτίμησης",
     source: "Τιμές: posokanei.gov.gr. Ανεπίσημη εφαρμογή.",
   },
@@ -284,7 +284,7 @@ class Prices {
     this._send("refresh", { names: linked }).catch(() => {});
   }
 
-  /** Version 3 kept the links in a to-do list. Copies them once. */
+  /** The card's file-only version kept the links in a to-do list. Copies them once. */
   async import(list) {
     if (this._imported || !this.enabled || this.any) return;
     this._imported = true;
@@ -917,7 +917,7 @@ class ShoppingSearchCardEditor extends HTMLElement {
   }
 
   _save(config) {
-    delete config.price_links; // from version 3
+    delete config.price_links; // from the file-only version
     delete config.price_days;
     if (config.show_prices !== false) delete config.show_prices;
     if (!config.price_shops?.length) delete config.price_shops;
