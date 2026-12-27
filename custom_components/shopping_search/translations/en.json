@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shopping Search",
+        "description": "After this, add the Shopping Search Card to a dashboard. It is added to the card picker for you.",
+        "data": {
+          "prices": "Show supermarket prices in Greece",
+          "every_days": "Check prices every (days)"
+        },
+        "data_description": {
+          "prices": "Off by default. Home Assistant then asks posokanei.gov.gr for the products you link to shopping items. This is not an official service: the site can change it or refuse requests at any time.",
+          "every_days": "One request per linked, active item, only when someone opens the card."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shopping Search settings",
+        "data": {
+          "prices": "Show supermarket prices in Greece",
+          "every_days": "Check prices every (days)"
+        },
+        "data_description": {
+          "prices": "Off by default. Home Assistant then asks posokanei.gov.gr for the products you link to shopping items. This is not an official service: the site can change it or refuse requests at any time.",
+          "every_days": "One request per linked, active item, only when someone opens the card."
+        }
+      }
+    }
+  }
+}
