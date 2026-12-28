@@ -96,11 +96,12 @@ def digest(
 
     shops: [shop, price, NORMAL | ON_SALE | DROPPED, usual price or None]
     promo: [scheme, percent, first day, last day] or None
+    ready: whether most shops already have the prices of that day
     """
     offers = _offers(product)
     days = [day for offer in offers if (day := _parse_day(offer.get("last_updated")))]
     if not days:
-        return {"shops": [], "day": None, "past": before or {}, "promo": None}
+        return {"shops": [], "day": None, "ready": False, "past": before or {}, "promo": None}
     day = max(days)
     past = remember(offers, before or {}, day)
 
@@ -124,7 +125,13 @@ def digest(
                 last.isoformat() if last else None,
             ]
             break
-    return {"shops": shops, "day": day.isoformat(), "past": past, "promo": promo}
+    return {
+        "shops": shops,
+        "day": day.isoformat(),
+        "ready": days.count(day) * 2 > len(offers),
+        "past": past,
+        "promo": promo,
+    }
 
 
 def best_matches(products: Any, query: str) -> list[dict[str, Any]]:

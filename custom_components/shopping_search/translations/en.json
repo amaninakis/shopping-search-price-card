@@ -10,7 +10,7 @@
         },
         "data_description": {
           "prices": "Link shopping items to products with the € button. Home Assistant asks posokanei.gov.gr only for the products you search for or link. This is not an official service: the site can change it or refuse requests at any time.",
-          "every_days": "Linked items on your list are checked one by one from the morning on, five minutes apart. Opening the list gets only what is missing."
+          "every_days": "Linked items are checked one by one from 6:00 on, five minutes apart. Opening the list gets only what is missing."
         }
       }
     }
@@ -25,7 +25,7 @@
         },
         "data_description": {
           "prices": "Link shopping items to products with the € button. Home Assistant asks posokanei.gov.gr only for the products you search for or link. This is not an official service: the site can change it or refuse requests at any time.",
-          "every_days": "Linked items on your list are checked one by one from the morning on, five minutes apart. Opening the list gets only what is missing."
+          "every_days": "Linked items are checked one by one from 6:00 on, five minutes apart. Opening the list gets only what is missing."
         }
       }
     }

@@ -66,3 +66,11 @@ def test_broken_answers():
 def test_best_match_first():
     items = [product(id="b" * 32, name="Τυρί"), product(name="Γάλα Δέλτα")]
     assert prices.best_matches(items, "γαλα δελτα")[0]["name"] == "Γάλα Δέλτα"
+
+
+def test_ready_needs_most_shops():
+    item = product()
+    assert prices.digest(item)["ready"] is True
+    late = {"country": "GR", "price": 1.0, "last_updated": "2026-12-26T00:00:00"}
+    item["retailer_prices"] += [late | {"retailer": "a"}, late | {"retailer": "b"}]
+    assert prices.digest(item)["ready"] is False

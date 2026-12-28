@@ -54,6 +54,7 @@ const TEXT = {
     noShop: "Not sold at your shops",
     asOf: "prices from {x}",
     waiting: "Waiting for prices",
+    onSale: "On sale now ({x})",
     closed: "Prices are not updating: the price site refused the request. Next try {x}.",
     limited: "The price site asked for a break. Next try {x}.",
     down: "Prices are not updating: the price site did not answer. Next try {x}.",
@@ -85,6 +86,7 @@ const TEXT = {
     noShop: "Δεν υπάρχει στα καταστήματά σας",
     asOf: "τιμές από {x}",
     waiting: "Αναμονή για τιμές",
+    onSale: "Σε προσφορά τώρα ({x})",
     closed: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος αρνήθηκε το αίτημα. Επόμενη προσπάθεια {x}.",
     limited: "Ο ιστότοπος των τιμών ζήτησε διάλειμμα. Επόμενη προσπάθεια {x}.",
     down: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος δεν απάντησε. Επόμενη προσπάθεια {x}.",
@@ -149,6 +151,11 @@ const STYLE = `
     font-size: 22px; line-height: 1; color: var(--secondary-text-color); }
   .add { flex: none; min-height: 48px; padding: 6px 16px; text-align: start;
     color: var(--primary-color); font-weight: 500; overflow-wrap: anywhere; }
+  .sale { flex: none; align-self: flex-start; margin: 0 16px 8px; min-height: 36px;
+    padding: 0 14px; border-radius: 18px; font-size: 0.875rem; font-weight: 500;
+    color: var(--primary-text-color);
+    background: color-mix(in srgb, var(--success-color, #43a047) 26%, transparent); }
+  .sale[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--success-color, #43a047); }
   .message { flex: none; padding: 12px 16px; color: var(--secondary-text-color); }
   .error { color: var(--error-color); }
   .small { padding: 4px 16px 8px; font-size: 0.8125rem; }
@@ -303,6 +310,7 @@ class ShoppingSearchCard extends HTMLElement {
   _all = undefined; //     the full list, exactly as the built-in card received it
   _items = []; //          the same, prepared for searching
   _touched = new Set(); // items used in this card, candidates for "back on top"
+  _saleOnly = false; //    show only what is on sale, checked off or not
   _plain = false; //       true when the built-in card can't be filtered
   _error = "";
   _prices = new Prices(() => this._update());
@@ -339,6 +347,7 @@ class ShoppingSearchCard extends HTMLElement {
     if (this._config && this._config.entity !== config.entity) {
       this._touched.clear();
       this._ui.input.value = "";
+      this._saleOnly = false;
     }
     this._config = config;
     if (!this._ui) this._build();
@@ -445,7 +454,7 @@ class ShoppingSearchCard extends HTMLElement {
       type: "todo-list",
       hide_create: this._config.hide_create || this._ownAdd,
       // Completed items must be findable even when they are normally hidden.
-      hide_completed: Boolean(config.hide_completed) && !this._query,
+      hide_completed: Boolean(config.hide_completed) && !this._filtering,
     };
   }
 
@@ -741,9 +750,20 @@ class ShoppingSearchCard extends HTMLElement {
     return this._ui ? fold(this._ui.input.value) : "";
   }
 
+  get _filtering() {
+    return Boolean(this._query) || this._saleOnly;
+  }
+
   _found() {
     const words = this._query.split(" ");
-    return this._items.filter((i) => words.every((word) => i.words.includes(word)));
+    return this._items.filter(
+      (i) => words.every((word) => i.words.includes(word)) && (!this._saleOnly || this._isOnSale(i))
+    );
+  }
+
+  _isOnSale(item) {
+    const link = this._prices.get(item.name);
+    return Boolean(link && this._priceText(link).sale);
   }
 
   /** With too many matches, prefer names that start with what was typed. */
@@ -770,6 +790,7 @@ class ShoppingSearchCard extends HTMLElement {
       error: el("div", { className: "message error" }),
       none: el("div", { className: "message" }),
       add: el("button", { type: "button", className: "add" }),
+      sale: el("button", { type: "button", className: "sale" }),
       prices: el("div", { className: "message small" }),
       card: el("ha-card"),
     });
@@ -795,12 +816,17 @@ class ShoppingSearchCard extends HTMLElement {
       reset();
       input.focus();
     });
+    ui.sale.addEventListener("click", () => {
+      this._saleOnly = !this._saleOnly;
+      this._update();
+    });
     ui.add.addEventListener("mousedown", (ev) => ev.preventDefault());
     ui.add.addEventListener("click", () => this._add());
 
     ui.card.append(
       ui.title,
       ui.search,
+      ui.sale,
       ui.error,
       ui.none,
       ui.add,
@@ -818,7 +844,12 @@ class ShoppingSearchCard extends HTMLElement {
     if (!this._config || !this._hass) return;
     const ui = this._ui;
     const query = this._query;
-    const found = query ? this._found() : [];
+    const pricesOn = this._config.show_prices !== false;
+    const sales =
+      pricesOn && this._prices.enabled ? this._items.filter((i) => this._isOnSale(i)).length : 0;
+    if (!sales) this._saleOnly = false;
+    const filtering = this._filtering;
+    const found = filtering ? this._found() : [];
     const placeholder = this._t(
       this._ownAdd && this._can(FEATURE.CREATE) ? "searchAdd" : "search"
     );
@@ -830,23 +861,25 @@ class ShoppingSearchCard extends HTMLElement {
     ui.clear.setAttribute("aria-label", this._t("clear"));
     ui.clear.hidden = !ui.input.value;
     ui.search.hidden = this._plain;
+    ui.sale.hidden = this._plain || !sales;
+    ui.sale.textContent = this._t("onSale", sales);
+    ui.sale.setAttribute("aria-pressed", String(this._saleOnly));
     ui.error.textContent = this._error;
     ui.error.hidden = !this._error;
     const many = found.length > MAX_RESULTS;
     ui.none.textContent = many ? this._t("more", MAX_RESULTS) : this._t("none");
-    ui.none.hidden = !(query && this._all && (many || !found.length));
+    ui.none.hidden = !(filtering && this._all && (many || !found.length));
     ui.add.textContent = `+ ${this._t("add", ui.input.value.trim())}`;
     ui.add.hidden = !this._canAdd();
 
-    const pricesOn = this._config.show_prices !== false;
     if (this.isConnected && pricesOn) this._prices.connect(this._hass);
     const pause = pricesOn && this._prices.any && !query ? this._prices.pause : undefined;
     ui.prices.hidden = !pause || pause.why === "limited"; // a short, normal wait
     ui.prices.textContent = pause ? this._problem(pause) : "";
 
     if (!this._native) return;
-    this._show?.(query && this._all ? this._best(found).map((i) => i.item) : this._all);
-    this._native.toggleAttribute("data-searching", Boolean(query));
+    this._show?.(filtering && this._all ? this._best(found).map((i) => i.item) : this._all);
+    this._native.toggleAttribute("data-searching", filtering);
     const config = this._nativeConfig();
     const key = JSON.stringify(config);
     if (key !== this._nativeKey) {
@@ -858,7 +891,7 @@ if (pricesOn && this.isConnected) {
       if (this._config.price_links) {
         this._prices.import(this._config.price_links).catch((err) => console.warn(TYPE, err));
       }
-      this._prices.refresh(this._config.entity, this._items.filter((i) => !i.done).map((i) => i.name));
+      this._prices.refresh(this._config.entity, this._items.map((i) => i.name));
     }
   }
 }

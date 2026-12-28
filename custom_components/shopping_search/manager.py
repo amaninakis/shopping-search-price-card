@@ -38,7 +38,9 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 SAVE_DELAY = 2
 HOUR = 3600
-REFRESH_HOUR = 8  # the site's prices change overnight
+# The site publishes a day's prices bit by bit, from about 5:00 to 10:00.
+REFRESH_HOUR = 6  # the daily round, ready before most people open the list
+SECOND_HOUR = 10  # once more, only for products that weren't published yet
 SPREAD = 60  # minutes over which different homes start, so they don't all ask at once
 CHECK_EVERY = timedelta(minutes=10)  # how often to see whether something is due
 SPACING = 5.0  # seconds between any two requests
@@ -257,32 +259,56 @@ class PriceManager:
         every = int(self.entry.options.get(CONF_EVERY_DAYS, DEFAULT_EVERY_DAYS))
         return (since - timedelta(days=every - 1)).timestamp()
 
-    async def _async_active(self, entity_id: str) -> set[str]:
-        """Return the items on a list that aren't checked off."""
+    def _is_due(self, link: dict[str, Any]) -> bool:
+        """Return whether a link's prices should be asked for now."""
+        if link["at"] < self._limit():
+            return True
+        now = dt_util.now()
+        second = now.replace(hour=SECOND_HOUR, minute=self._minute, second=0, microsecond=0)
+        published = link.get("ready", True) and link.get("day") == now.date().isoformat()
+        first_was_today = link["at"] >= now.replace(hour=0, minute=0, second=0).timestamp()
+        return (
+            now >= second > dt_util.utc_from_timestamp(link["at"])
+            and first_was_today
+            and not published
+        )
+
+    async def _async_items(self, entity_id: str) -> tuple[set[str], set[str]]:
+        """Return the items on a list: those to buy, and those checked off."""
         try:
             answer = await self.hass.services.async_call(
                 "todo",
                 "get_items",
-                {"entity_id": entity_id, "status": ["needs_action"]},
+                {"entity_id": entity_id, "status": ["needs_action", "completed"]},
                 blocking=True,
                 return_response=True,
             )
         except HomeAssistantError:
-            return set()  # the list isn't available now
+            return set(), set()  # the list isn't available now
         items = ((answer or {}).get(entity_id) or {}).get("items", [])
-        return {fold(item.get("summary")) for item in items}
+        active: set[str] = set()
+        checked: set[str] = set()
+        for item in items:
+            (active if item.get("status") == "needs_action" else checked).add(
+                fold(item.get("summary"))
+            )
+        return active, checked - active
 
     async def _async_due(self) -> str | None:
-        """Return an active item without today's prices; opened lists come first."""
-        limit = self._limit()
+        """Return the next item to ask for: opened lists, items to buy, the rest."""
         active: set[str] = set()
+        checked: set[str] = set()
         for entity_id in self._lists:
-            active |= await self._async_active(entity_id)
+            to_buy, done = await self._async_items(entity_id)
+            active |= to_buy
+            checked |= done
         due = [
-            key for key, link in self._links.items() if key in active and link["at"] < limit
+            key
+            for key, link in self._links.items()
+            if (key in active or key in checked) and self._is_due(link)
         ]
         self._opened.intersection_update(due)
-        return next((key for key in due if key in self._opened), due[0] if due else None)
+        return min(due, key=lambda key: (key not in self._opened, key not in active), default=None)
 
     async def async_opened(self, entity_id: str) -> None:
         """Get what is missing today for a list that someone is looking at."""
@@ -290,14 +316,12 @@ class PriceManager:
         if now - self._lists.get(entity_id, 0) > HOUR:
             self._lists[entity_id] = now
             self._store.async_delay_save(self._data, SAVE_DELAY)
-        limit = self._limit()
-        self._opened |= {
-            key
-            for key in await self._async_active(entity_id)
-            if key in self._links and self._links[key]["at"] < limit
-        }
-        if self._opened:
+        active, checked = await self._async_items(entity_id)
+        due = {key for key, link in self._links.items() if self._is_due(link)}
+        if waiting := due & active:
+            self._opened |= waiting
             self._wake.set()
+        if due & (active | checked):
             self._start()
 
     async def _async_check(self, now: datetime) -> None:
