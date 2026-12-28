@@ -29,5 +29,29 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "last_price_check": {
+        "name": "Last price check",
+        "state_attributes": {
+          "checked": {
+            "name": "Items checked"
+          },
+          "linked": {
+            "name": "Linked items on your lists"
+          },
+          "waiting": {
+            "name": "Not checked yet"
+          },
+          "problem": {
+            "name": "Problem"
+          },
+          "next_try": {
+            "name": "Next try"
+          }
+        }
+      }
+    }
   }
 }

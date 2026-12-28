@@ -90,6 +90,8 @@ class PriceManager:
         """Load the links."""
         if data := await self._store.async_load():
             self._links = data.get("links", {})
+            for link in self._links.values():  # the clock may have been wrong once
+                link["at"] = min(link["at"], time.time())
             self._pause = data.get("pause")
             self._lists = data.get("lists", {})
             self._minute = data.get("minute", self._minute)
@@ -135,12 +137,30 @@ class PriceManager:
         return {
             "enabled": self.enabled,
             "pause": self.pause,
+            "since": self._limit(),  # prices checked before this are from an earlier day
             "links": {
-                key: {part: link.get(part) for part in ("title", "shops", "day", "promo")}
+                key: {part: link.get(part) for part in ("title", "shops", "day", "promo", "at")}
                 for key, link in self._links.items()
             }
             if self.enabled
             else {},
+        }
+
+    async def async_status(self) -> dict[str, Any]:
+        """Return what the sensor shows, for the linked items on lists in use."""
+        on_lists: set[str] = set()
+        for entity_id in list(self._lists):
+            active, checked = await self._async_items(entity_id)
+            on_lists |= active | checked
+        linked = [key for key in self._links if key in on_lists]
+        waiting = [key for key in linked if self._links[key]["at"] < self._limit()]
+        return {
+            "last": max((link["at"] for link in self._links.values()), default=0),
+            "checked": len(linked) - len(waiting),
+            "linked": len(linked),
+            "waiting": [self._links[key]["title"] or key for key in waiting],
+            "problem": f"{self.pause['why']}: {self.pause['detail']}" if self.pause else None,
+            "next_try": self.pause["until"] if self.pause else None,
         }
 
     # Requests
@@ -298,7 +318,7 @@ class PriceManager:
         """Return the next item to ask for: opened lists, items to buy, the rest."""
         active: set[str] = set()
         checked: set[str] = set()
-        for entity_id in self._lists:
+        for entity_id in list(self._lists):
             to_buy, done = await self._async_items(entity_id)
             active |= to_buy
             checked |= done

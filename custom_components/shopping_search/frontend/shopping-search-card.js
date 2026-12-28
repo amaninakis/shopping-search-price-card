@@ -55,6 +55,8 @@ const TEXT = {
     asOf: "prices from {x}",
     waiting: "Waiting for prices",
     onSale: "On sale now ({x})",
+    checked: "Prices: {x}",
+    count: "{x} of {y} items",
     closed: "Prices are not updating: the price site refused the request. Next try {x}.",
     limited: "The price site asked for a break. Next try {x}.",
     down: "Prices are not updating: the price site did not answer. Next try {x}.",
@@ -87,6 +89,8 @@ const TEXT = {
     asOf: "τιμές από {x}",
     waiting: "Αναμονή για τιμές",
     onSale: "Σε προσφορά τώρα ({x})",
+    checked: "Τιμές: {x}",
+    count: "{x} από {y} είδη",
     closed: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος αρνήθηκε το αίτημα. Επόμενη προσπάθεια {x}.",
     limited: "Ο ιστότοπος των τιμών ζήτησε διάλειμμα. Επόμενη προσπάθεια {x}.",
     down: "Οι τιμές δεν ενημερώνονται: ο ιστότοπος δεν απάντησε. Επόμενη προσπάθεια {x}.",
@@ -159,6 +163,7 @@ const STYLE = `
   .message { flex: none; padding: 12px 16px; color: var(--secondary-text-color); }
   .error { color: var(--error-color); }
   .small { padding: 4px 16px 8px; font-size: 0.8125rem; }
+  .checked { padding: 8px 16px 12px; }
   dialog { width: min(480px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 48px));
     box-sizing: border-box; padding: 0; border: 0; border-radius: 16px; overflow: hidden;
     color: var(--primary-text-color); box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
@@ -254,6 +259,11 @@ class Prices {
   get pause() {
     const { pause } = this._state;
     return pause && pause.until * 1000 > Date.now() ? pause : undefined;
+  }
+
+  /** Prices older than this (in ms) are from an earlier day. */
+  get since() {
+    return (this._state.since ?? 0) * 1000;
   }
 
   get any() {
@@ -398,7 +408,7 @@ class ShoppingSearchCard extends HTMLElement {
     native.addEventListener("click", () => {
       if (typing) this._ui.input.focus();
     }, { capture: true });
-    this._ui.card.append(native);
+    this._ui.checked.before(native);
     this._native = native;
 
     await customElements.whenDefined(native.localName);
@@ -614,6 +624,26 @@ class ShoppingSearchCard extends HTMLElement {
     return national || { rest: shops.slice(0, 3).map(price).join(" · ") };
   }
 
+  /** "Prices: today 07:35, 12 of 13 items", for the linked items on this list. */
+  _checkedText() {
+    const times = this._items
+      .map((i) => this._prices.get(i.name))
+      .filter(Boolean)
+      .map((link) => (link.at ?? 0) * 1000);
+    const last = times.reduce((a, b) => Math.max(a, b), 0);
+    if (!last) return "";
+    const midnight = (time) => new Date(time).setHours(0, 0, 0, 0);
+    const days = Math.round((midnight(last) - midnight(Date.now())) / (24 * HOUR));
+    const day =
+      days === 0 || days === -1
+        ? new Intl.RelativeTimeFormat(languageOf(this._hass), { numeric: "auto" }).format(days, "day")
+        : this._date(last);
+    const time = this._date(last, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const done = times.filter((at) => at >= this._prices.since).length;
+    const count = this._t("count", done).replace("{y}", times.length);
+    return this._t("checked", `${day} ${time}${done && times.length > 1 ? `, ${count}` : ""}`);
+  }
+
   /** Adds the price line and the € button to the built-in card's rows. */
   _decorate() {
     const root = this._native?.shadowRoot;
@@ -792,6 +822,7 @@ class ShoppingSearchCard extends HTMLElement {
       add: el("button", { type: "button", className: "add" }),
       sale: el("button", { type: "button", className: "sale" }),
       prices: el("div", { className: "message small" }),
+      checked: el("div", { className: "message small checked" }),
       card: el("ha-card"),
     });
     ui.error.setAttribute("role", "alert");
@@ -830,7 +861,8 @@ class ShoppingSearchCard extends HTMLElement {
       ui.error,
       ui.none,
       ui.add,
-      ui.prices
+      ui.prices,
+      ui.checked
     );
     this.attachShadow({ mode: "open" }).append(el("style", { textContent: STYLE }), ui.card);
     this._createNative().catch((err) => {
@@ -876,6 +908,8 @@ class ShoppingSearchCard extends HTMLElement {
     const pause = pricesOn && this._prices.any && !query ? this._prices.pause : undefined;
     ui.prices.hidden = !pause || pause.why === "limited"; // a short, normal wait
     ui.prices.textContent = pause ? this._problem(pause) : "";
+    ui.checked.textContent = pricesOn && this._prices.enabled ? this._checkedText() : "";
+    ui.checked.hidden = !ui.checked.textContent;
 
     if (!this._native) return;
     this._show?.(filtering && this._all ? this._best(found).map((i) => i.item) : this._all);
@@ -887,7 +921,7 @@ class ShoppingSearchCard extends HTMLElement {
       this._native.setConfig?.(config);
     }
     this._decorate();
-if (pricesOn && this.isConnected) {
+    if (pricesOn && this.isConnected) {
       if (this._config.price_links) {
         this._prices.import(this._config.price_links).catch((err) => console.warn(TYPE, err));
       }
