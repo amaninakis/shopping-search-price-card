@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
@@ -12,11 +13,12 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
 
 from .const import CARD_FILE, CARD_URL, DOMAIN, SIGNAL_CHANGED
 from .manager import STORAGE_VERSION, PriceManager
 from .websocket import async_register
+
+CARD_ADDRESS = f"{DOMAIN}_card_address"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -25,14 +27,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the card's file and register the commands it uses."""
     card = Path(__file__).parent / "frontend" / CARD_FILE
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
+    # Browsers keep the file for weeks; a changed file gets a new address.
+    content = await hass.async_add_executor_job(card.read_bytes)
+    hass.data[CARD_ADDRESS] = f"{CARD_URL}?v={sha256(content).hexdigest()[:12]}"
     async_register(hass)
     return True
-
-
-async def _card_url(hass: HomeAssistant) -> str:
-    """Return the card's address; the version makes browsers load updates."""
-    integration = await async_get_integration(hass, DOMAIN)
-    return f"{CARD_URL}?v={integration.version}"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -40,7 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     manager = PriceManager(hass, entry)
     await manager.async_load()
     hass.data[DOMAIN] = manager
-    add_extra_js_url(hass, await _card_url(hass))
+    add_extra_js_url(hass, hass.data[CARD_ADDRESS])
     entry.async_on_unload(entry.add_update_listener(_async_options_changed))
     async_dispatcher_send(hass, SIGNAL_CHANGED)
     return True
@@ -55,7 +54,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Stop, keeping the links."""
     manager: PriceManager = hass.data.pop(DOMAIN)
     await manager.async_save_now()
-    remove_extra_js_url(hass, await _card_url(hass))
+    remove_extra_js_url(hass, hass.data[CARD_ADDRESS])
     async_dispatcher_send(hass, SIGNAL_CHANGED)
     return True
 
