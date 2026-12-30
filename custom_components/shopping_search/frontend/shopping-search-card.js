@@ -1,5 +1,5 @@
 /**
- * Shopping Search Card for Home Assistant                        version 1.0.0
+ * Shopping Search Card for Home Assistant                        version 1.0.1
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Source: https://github.com/amaninakis/shopping-search-price-card
@@ -21,7 +21,7 @@
  * text nor anything from the price site is handled as HTML here.
  */
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const TYPE = "shopping-search-card";
 const NATIVE_TAG = "hui-todo-list-card";
 const DONE = "completed";
